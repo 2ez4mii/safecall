@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Safety App</title>
+  <style>
+    :root {
+      --bg-outer: #eef0f6;
+      --bg-phone: #f8f9fc;
+      --card-bg: #ffffff;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --danger: #ef4444;
+      --danger-dark: #3b0d11;
+      --danger-card: #52141a;
+      --success: #16a34a;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-outer);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* Mobile App Frame */
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-phone);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(17, 24, 39, 0.12);
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 18px 16px 84px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .screen.active { display: flex; }
+
+    /* Top Header */
+    .home-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .greeting h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .greeting p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .bell-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bell-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: none;
+    }
+    .bell-dot.show { display: block; }
+
+    /* Incoming SOS Alert Banner */
+    #incomingSosStack {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .incoming-sos-card {
+      background: #fef2f2;
+      border: 1.5px solid var(--danger);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
+    }
+    .incoming-sos-card strong {
+      display: block;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .incoming-sos-card span {
+      font-size: 11.5px;
+      color: #b91c1c;
+    }
+    .incoming-sos-card button {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Home Map Card */
+    .map-box {
+      position: relative;
+      width: 100%;
+      height: 255px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #e5e7eb;
+    }
+    #homeMap { width: 100%; height: 100%; }
+    .recenter-fab {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      font-size: 17px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+    .density-pill-map {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #d1fae5;
+      color: #065f46;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Info & Toggle Cards */
+    .info-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.03);
+    }
+    .icon-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .info-text { flex: 1; min-width: 0; }
+    .info-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .info-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    /* Big Red SOS Pill Button */
+    .sos-hero-btn {
+      width: 100%;
+      border: none;
+      border-radius: 20px;
+      padding: 16px;
+      background: linear-gradient(135deg, #f87171, #ef4444 45%, #dc2626);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px rgba(239, 68, 68, 0.34);
+      transition: transform 0.1s ease;
+    }
+    .sos-hero-btn:active { transform: scale(0.98); }
+    .sos-hero-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .sos-hero-sub {
+      font-size: 12.5px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #d1d5db;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 430px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 0 10px;
+      z-index: 30;
+    }
+    .nav-item {
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item span.ico { font-size: 18px; }
+    .nav-item.active { color: var(--primary); }
+
+    /* ================= SCREEN 2: SOS ACTIVATED ================= */
+    #sosScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      max-width: 430px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #4c1116 0%, #2b090c 100%);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      padding: 18px 18px 24px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    #sosScreen.active { display: flex; }
+    .sos-back {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .sos-pulse-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #ef4444;
+      margin: 4px auto 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.25);
+      animation: pulseRing 1.4s infinite;
+    }
+    .sos-heading {
+      text-align: center;
+    }
+    .sos-heading h2 { margin: 6px 0 2px; font-size: 23px; font-weight: 800; }
+    .sos-heading p { margin: 0; font-size: 13px; color: #fecaca; }
+
+    .sos-status-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sos-status-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .sos-status-body strong { display: block; font-size: 14px; }
+    .sos-status-body span { font-size: 12px; color: #86efac; font-weight: 600; }
+    .sos-status-body small { display: block; font-size: 11.5px; color: #fca5a5; margin-top: 1px; }
+
+    .sos-minimap-wrap {
+      width: 100%;
+      height: 155px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+    #sosMiniMap { width: 100%; height: 100%; }
+
+    .cancel-sos-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(127, 29, 29, 0.85);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= SCREEN 3: NEARBY RADAR ================= */
+    .nearby-header {
+      text-align: center;
+    }
+    .nearby-header h2 { margin: 4px 0 6px; font-size: 19px; }
+    .timer-pill {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .timer-pill.off {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+
+    .radar-stage {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: radial-gradient(circle, #eef2ff 0%, #e0e7ff 65%, #dbeafe 100%);
+      border-radius: 18px;
+      border: 1px solid #c7d2fe;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .radar-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(79, 70, 229, 0.28);
+    }
+    .radar-you {
+      z-index: 5;
+      background: var(--primary);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+    }
+    .radar-node {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .helper-row {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .helper-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+    }
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .outline-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid #c7d2fe;
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= COMPANION KEYCHAIN SIMULATOR ================= */
+    .keychain-fab {
+      position: fixed;
+      bottom: 74px;
+      right: 16px;
+      z-index: 35;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      background: radial-gradient(circle at 35% 30%, #f87171, #dc2626);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .keychain-fab small { font-size: 8px; font-weight: 600; opacity: 0.9; }
+
+    /* Map Overlays */
+    .blue-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.25);
+    }
+    .zone-pill {
+      background: rgba(22, 163, 74, 0.92);
+      color: #fff;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    .sos-map-badge {
+      background: #dc2626;
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 2px solid #fff;
+      white-space: nowrap;
+    }
+
+    /* Verification Modal */
+    #verifyModal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(17, 24, 39, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      width: min(360px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-card h3 { margin: 0; font-size: 18px; }
+    .modal-card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .modal-card input {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .modal-card button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.28); }
+      50% { box-shadow: 0 0 0 22px rgba(239, 68, 68, 0.05); }
+    }
+  </style>
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=eb112e6b2fe91a1fb90479234ad71ef0&libraries=services"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Student Verification Gate -->
+  <div id="verifyModal">
+    <div class="modal-card">
+      <h3>Student Safety Verification</h3>
+      <p>Verify your Student ID for accountability and instant campus emergency alerts.</p>
+      <input id="nameInput" placeholder="Your Name (e.g., Alex)" value="Student" />
+      <input id="idInput" placeholder="Student ID (e.g., 2023310001)" value="2023310001" />
+      <button id="verifyBtn">Enter Campus Safety App</button>
+    </div>
+  </div>
+
+  <div class="phone-shell">
+    <!-- ================= SCREEN 1: HOME ================= -->
+    <div class="screen active" id="homeScreen">
+      <div class="home-header">
+        <div class="greeting">
+          <h1 id="greetingText">Hi, Student 👋</h1>
+          <p>Stay safe on campus.</p>
+        </div>
+        <button class="bell-btn" id="bellBtn" title="View Alerts">
+          🔔
+          <span class="bell-dot" id="bellDot"></span>
+        </button>
+      </div>
+
+      <!-- Incoming SOS Alerts from other students -->
+      <div id="incomingSosStack"></div>
+
+      <!-- Interactive Campus Map -->
+      <div class="map-box">
+        <div class="density-pill-map" id="mapDensityPill">🛡️ 0 students nearby</div>
+        <div id="homeMap"></div>
+        <button class="recenter-fab" id="recenterBtn" title="Center on my location">🧭</button>
+      </div>
+
+      <!-- Current Location Card (Kakao Reverse Geocoding) -->
+      <div class="info-card" id="locationCard" style="cursor: pointer;">
+        <div class="icon-circle">📍</div>
+        <div class="info-text">
+          <div class="info-title">Current Location</div>
+          <div class="info-sub" id="currentLocationLabel">Main Campus · Locating...</div>
+        </div>
+        <span style="color: #9ca3af; font-weight: 700;">›</span>
+      </div>
+
+      <!-- Big Red SOS Button -->
+      <button class="sos-hero-btn" id="triggerSosBtn">
+        <div class="sos-hero-top">🔔 SOS</div>
+        <div class="sos-hero-sub">Get immediate help</div>
+      </button>
+
+      <!-- Live Location Toggle Card -->
+      <div class="info-card">
+        <div class="icon-circle">👥</div>
+        <div class="info-text">
+          <div class="info-title">Live Location</div>
+          <div class="info-sub">Share your location with nearby students</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="liveToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ================= SCREEN 3: NEARBY HELPERS ================= -->
+    <div class="screen" id="nearbyScreen">
+      <div class="nearby-header">
+        <div style="font-size: 28px;">👥</div>
+        <h2>Live Location Sharing</h2>
+        <div class="timer-pill" id="sharingTimerPill">Active · 15:00 remaining</div>
+      </div>
+
+      <div class="radar-stage" id="radarStage">
+        <div class="radar-ring" style="width: 95px; height: 95px;"></div>
+        <div class="radar-ring" style="width: 165px; height: 165px;"></div>
+        <div class="radar-ring" style="width: 235px; height: 235px;"></div>
+        <div class="radar-you">You</div>
+        <div id="radarNodes"></div>
+      </div>
+
+      <div style="font-size: 14px; font-weight: 800;" id="helpersHeading">
+        Nearby Student Helpers (0)
+      </div>
+      <div id="helpersList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+
+      <button class="outline-btn" id="stopSharingBtn">Stop Sharing</button>
+    </div>
+
+    <!-- ================= TAB 3: HISTORY ================= -->
+    <div class="screen" id="historyScreen">
+      <h2 style="margin: 0; font-size: 19px;">Safety &amp; SOS History</h2>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-muted);">
+        Verified activity log for campus accountability.
+      </p>
+      <div id="historyList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+
+    <!-- ================= TAB 4: PROFILE ================= -->
+    <div class="screen" id="profileScreen">
+      <h2 style="margin: 0; font-size: 19px;">Student Profile</h2>
+      <div class="info-card">
+        <div class="icon-circle">🎓</div>
+        <div class="info-text">
+          <div class="info-title" id="profileName">Student</div>
+          <div class="info-sub" id="profileId">Verified ID: 2023310001</div>
+        </div>
+      </div>
+
+      <div class="info-card" style="flex-direction: column; align-items: stretch; gap: 8px;">
+        <div class="info-title">Emergency Contacts (2)</div>
+        <input id="contact1Input" value="Campus Security (031-290-5112)" style="padding: 9px; border: 1px solid var(--border); border-radius: 8px;" />
+        <input id="contact2Input" value="Trusted Friend (+82-10-0000-0000)" style="padding: 9px; border: 1px solid var(--border); border-radius: 8px;" />
+      </div>
+
+      <div class="info-card">
+        <div class="icon-circle" style="background: #fee2e2; color: #dc2626;">🔘</div>
+        <div class="info-text">
+          <div class="info-title">Companion SOS Keychain</div>
+          <div class="info-sub">Connected · Tap floating red button or press "S" twice</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portable Companion SOS Keychain Simulator -->
+    <button class="keychain-fab" id="companionSosBtn" title="Companion Keychain SOS Button">
+      SOS
+      <small>KEYCHAIN</small>
+    </button>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="homeScreen">
+        <span class="ico">🏠</span>Home
+      </button>
+      <button class="nav-item" data-target="nearbyScreen">
+        <span class="ico">👥</span>Nearby
+      </button>
+      <button class="nav-item" data-target="historyScreen">
+        <span class="ico">🕒</span>History
+      </button>
+      <button class="nav-item" data-target="profileScreen">
+        <span class="ico">👤</span>Profile
+      </button>
+    </nav>
+
+    <!-- ================= SCREEN 2: SOS ACTIVATED OVERLAY ================= -->
+    <div id="sosScreen">
+      <div>
+        <button class="sos-back" id="minimizeSosBtn" title="Back to map">‹</button>
+      </div>
+
+      <div class="sos-pulse-circle">🔔</div>
+      <div class="sos-heading">
+        <h2>SOS Activated</h2>
+        <p>Alerting for help...</p>
+      </div>
+
+      <div class="sos-status-card">
+        <div class="sos-status-ico">🛡️</div>
+        <div class="sos-status-body">
+          <strong id="nearestPoliceName">Nearest Police Station</strong>
+          <span>✓ Alert sent</span>
+          <small id="nearestPoliceDist">Searching nearest station via Kakao Places...</small>
+        </div>
+      </div>
+
+      <div class="sos-status-card">
+        <div class="sos-status-ico">👥</div>
+        <div class="sos-status-body">
+          <strong>Emergency Contacts (2)</strong>
+          <span>✓ Alert sent</span>
+          <small id="sosContactsPreview">Notified with your live coordinates</small>
+        </div>
+      </div>
+
+      <div class="sos-minimap-wrap">
+        <div id="sosMiniMap"></div>
+      </div>
+
+      <button class="cancel-sos-btn" id="cancelSosBtn">Cancel SOS</button>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    const geocoder = new kakao.maps.services.Geocoder();
+    const places = new kakao.maps.services.Places();
+
+    // Default: SKKU Natural Sciences Campus (Suwon)
+    const defaultLat = 37.2939;
+    const defaultLng = 126.9749;
+
+    const homeMap = new kakao.maps.Map(document.getElementById('homeMap'), {
+      center: new kakao.maps.LatLng(defaultLat, defaultLng),
+      level: 4,
+    });
+
+    const sosMiniMap = new kakao.maps.Map(document.getElementById('sosMiniMap'), {
+      center: new kakao.maps.LatLng(defaultLat, defaultLng),
+      level: 3,
+    });
+
+    let myCoords = null;
+    let myPlaceLabel = 'Main Campus · Near Library';
+    let manualOverride = false;
+    let initialCentered = false;
+    let mySosActive = false;
+    let remainingSeconds = 15 * 60;
+
+    let myBlueDot = null;
+    let sosMiniMarker = null;
+
+    const zoneOverlays = {}; // key -> { circle, badge }
+    const sosOverlays = {};  // socketId -> { marker, badge }
+    const historyLog = [];
+
+    function addHistory(title, detail) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      historyLog.unshift({ title, detail, time });
+      const list = document.getElementById('historyList');
+      list.innerHTML = historyLog
+        .map(
+          (item) => `
+          <div class="info-card">
+            <div class="icon-circle">📋</div>
+            <div class="info-text">
+              <div class="info-title">${item.title} · <span style="color:#6b7280;font-weight:500">${item.time}</span></div>
+              <div class="info-sub">${item.detail}</div>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    // Resolve Korean address/landmark via Kakao Geocoder API
+    function updateLocationAndGeocode(lat, lng, shouldCenter = false) {
+      myCoords = { lat, lng };
+      const pos = new kakao.maps.LatLng(lat, lng);
+
+      if (shouldCenter) homeMap.panTo(pos);
+
+      if (!myBlueDot) {
+        myBlueDot = new kakao.maps.CustomOverlay({
+          map: homeMap,
+          position: pos,
+          content: '<div class="blue-dot"></div>',
+          zIndex: 8,
+        });
+      } else {
+        myBlueDot.setPosition(pos);
+      }
+
+      if (!sosMiniMarker) {
+        sosMiniMarker = new kakao.maps.Marker({ map: sosMiniMap, position: pos });
+      } else {
+        sosMiniMarker.setPosition(pos);
+      }
+      sosMiniMap.setCenter(pos);
+
+      geocoder.coord2Address(lng, lat, (result, status) => {
+        if (status === kakao.maps.services.Status.OK && result[0]) {
+          const road = result[0].road_address;
+          const lot = result[0].address;
+          if (road?.building_name) {
+            myPlaceLabel = `${lot.region_3depth_name} · ${road.building_name}`;
+          } else if (lot?.region_3depth_name) {
+            myPlaceLabel = `${lot.region_3depth_name} · ${lot.address_name}`;
+          }
+          document.getElementById('currentLocationLabel').textContent = myPlaceLabel;
+        }
+        socket.emit('update-location', {
+          latitude: lat,
+          longitude: lng,
+          placeLabel: myPlaceLabel,
+        });
+      });
+    }
+
+    // Find Nearest Police Station using Kakao Places API
+    function findNearestPoliceStation(lat, lng) {
+      const loc = new kakao.maps.LatLng(lat, lng);
+      places.keywordSearch(
+        '파출소',
+        (data, status) => {
+          if (status === kakao.maps.services.Status.OK && data.length > 0) {
+            const nearest = data[0];
+            document.getElementById('nearestPoliceName').textContent =
+              `Nearest Police · ${nearest.place_name}`;
+            document.getElementById('nearestPoliceDist').textContent =
+              `${nearest.distance}m away · ${nearest.road_address_name || nearest.address_name}`;
+          }
+        },
+        { location: loc, radius: 5000, sort: kakao.maps.services.SortBy.DISTANCE }
+      );
+    }
+
+    // 1. Verification Gate
+    document.getElementById('verifyBtn').addEventListener('click', () => {
+      const username = document.getElementById('nameInput').value.trim();
+      const verifierId = document.getElementById('idInput').value.trim();
+      if (!username || !verifierId) return alert('Enter both name and Student ID.');
+      socket.emit('verify-user', { username, verifierId });
+    });
+
+    socket.on('verified-ok', ({ username, verifierId }) => {
+      document.getElementById('verifyModal').style.display = 'none';
+      document.getElementById('greetingText').textContent = `Hi, ${username} 👋`;
+      document.getElementById('profileName').textContent = username;
+      document.getElementById('profileId').textContent = `Verified Student ID: ${verifierId}`;
+
+      addHistory('Verified Session Started', `${username} (${verifierId})`);
+      updateLocationAndGeocode(defaultLat, defaultLng, true);
+      startGps();
+    });
+
+    // 2. GPS + Tap-on-Map to Pick Location
+    function startGps() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          if (manualOverride) return;
+          const { latitude, longitude } = pos.coords;
+          const centerNow = !initialCentered;
+          initialCentered = true;
+          updateLocationAndGeocode(latitude, longitude, centerNow);
+        },
+        (err) => console.warn('GPS fallback:', err.message),
+        { enableHighAccuracy: false, maximumAge: 15000, timeout: 15000 }
+      );
+    }
+
+    kakao.maps.event.addListener(homeMap, 'click', (e) => {
+      manualOverride = true;
+      updateLocationAndGeocode(e.latLng.getLat(), e.latLng.getLng(), false);
+    });
+
+    document.getElementById('recenterBtn').addEventListener('click', () => {
+      manualOverride = false;
+      if (myCoords) homeMap.panTo(new kakao.maps.LatLng(myCoords.lat, myCoords.lng));
+    });
+
+    // 3. Bottom Navigation Tabs
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+        btn.classList.add('active');
+        const targetId = btn.dataset.target;
+        document.getElementById(targetId).classList.add('active');
+        if (targetId === 'homeScreen') {
+          setTimeout(() => homeMap.relayout(), 50);
+        }
+      });
+    });
+
+    // 4. Live Location Toggle & 15:00 Countdown
+    const liveToggle = document.getElementById('liveToggle');
+    liveToggle.addEventListener('change', () => {
+      if (liveToggle.checked) remainingSeconds = 15 * 60;
+      socket.emit('set-live-sharing', { enabled: liveToggle.checked });
+    });
+
+    document.getElementById('stopSharingBtn').addEventListener('click', () => {
+      liveToggle.checked = false;
+      socket.emit('set-live-sharing', { enabled: false });
+    });
+
+    setInterval(() => {
+      const pill = document.getElementById('sharingTimerPill');
+      if (!liveToggle.checked) {
+        pill.textContent = 'Sharing Paused';
+        pill.classList.add('off');
+        return;
+      }
+      pill.classList.remove('off');
+      if (remainingSeconds > 0) remainingSeconds -= 1;
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(remainingSeconds % 60).padStart(2, '0');
+      pill.textContent = `Active · ${mins}:${secs} remaining`;
+    }, 1000);
+
+    // 5. Trigger & Cancel SOS (App Button + Companion Keychain Button + Double 'S' key)
+    function activateSos() {
+      if (!myCoords) return alert('Waiting for your location first.');
+      socket.emit('set-sos', { active: true });
+      findNearestPoliceStation(myCoords.lat, myCoords.lng);
+
+      const c1 = document.getElementById('contact1Input').value;
+      const c2 = document.getElementById('contact2Input').value;
+      document.getElementById('sosContactsPreview').textContent = `${c1} & ${c2}`;
+
+      document.getElementById('sosScreen').classList.add('active');
+      setTimeout(() => {
+        sosMiniMap.relayout();
+        sosMiniMap.setCenter(new kakao.maps.LatLng(myCoords.lat, myCoords.lng));
+      }, 60);
+
+      addHistory('🚨 SOS Activated', `Broadcasted from ${myPlaceLabel}`);
+    }
+
+    document.getElementById('triggerSosBtn').addEventListener('click', activateSos);
+    document.getElementById('companionSosBtn').addEventListener('click', activateSos);
+
+    let lastSKey = 0;
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 's' && document.activeElement.tagName !== 'INPUT') {
+        const now = Date.now();
+        if (now - lastSKey < 450) activateSos();
+        lastSKey = now;
+      }
+    });
+
+    document.getElementById('minimizeSosBtn').addEventListener('click', () => {
+      document.getElementById('sosScreen').classList.remove('active');
+      setTimeout(() => homeMap.relayout(), 50);
+    });
+
+    document.getElementById('cancelSosBtn').addEventListener('click', () => {
+      socket.emit('set-sos', { active: false });
+      document.getElementById('sosScreen').classList.remove('active');
+      setTimeout(() => homeMap.relayout(), 50);
+      addHistory('SOS Cancelled', 'Emergency alert deactivated');
+    });
+
+    // 6. Real-Time State Sync (Excludes Self)
+    socket.on('state-update', ({ zones, sosAlerts, nearbyHelpers, nearbyCount, mySosActive }) => {
+      document.getElementById('mapDensityPill').textContent =
+        `🛡️ ${nearbyCount} ${nearbyCount === 1 ? 'student' : 'students'} nearby`;
+
+      // Update anonymous green density bubbles on Home map
+      const activeZoneKeys = new Set(zones.map((z) => z.key));
+      for (const key of Object.keys(zoneOverlays)) {
+        if (!activeZoneKeys.has(key)) {
+          zoneOverlays[key].circle.setMap(null);
+          zoneOverlays[key].badge.setMap(null);
+          delete zoneOverlays[key];
+        }
+      }
+
+      for (const zone of zones) {
+        const pos = new kakao.maps.LatLng(zone.lat, zone.lng);
+        const text = zone.count === 1 ? '1 student nearby' : `${zone.count} students nearby`;
+        const html = `<div class="zone-pill">${text}</div>`;
+
+        if (zoneOverlays[zone.key]) {
+          zoneOverlays[zone.key].circle.setPosition(pos);
+          zoneOverlays[zone.key].badge.setPosition(pos);
+          zoneOverlays[zone.key].badge.setContent(html);
+        } else {
+          const circle = new kakao.maps.Circle({
+            map: homeMap,
+            center: pos,
+            radius: 240,
+            strokeWeight: 1.5,
+            strokeColor: '#16a34a',
+            strokeOpacity: 0.65,
+            fillColor: '#22c55e',
+            fillOpacity: 0.16,
+          });
+          const badge = new kakao.maps.CustomOverlay({
+            map: homeMap,
+            position: pos,
+            content: html,
+            zIndex: 5,
+          });
+          zoneOverlays[zone.key] = { circle, badge };
+        }
+      }
+
+      // Update Nearby Tab Radar & Helper List (distance-only, no exact coords)
+      document.getElementById('helpersHeading').textContent =
+        `Nearby Student Helpers (${nearbyHelpers.length})`;
+
+      const radarNodes = document.getElementById('radarNodes');
+      radarNodes.innerHTML = '';
+      nearbyHelpers.forEach((helper, idx) => {
+        const angle = (idx / Math.max(nearbyHelpers.length, 1)) * Math.PI * 2 + 0.6;
+        const radiusPx = Math.min(98, Math.max(42, helper.distance / 15));
+        const x = 50 + (Math.cos(angle) * radiusPx) / 2.2;
+        const y = 50 + (Math.sin(angle) * radiusPx) / 2.2;
+        const node = document.createElement('div');
+        node.className = 'radar-node';
+        node.style.left = `${x}%`;
+        node.style.top = `${y}%`;
+        node.textContent = '👤';
+        node.title = `${helper.username} (${helper.distance} m away)`;
+        radarNodes.appendChild(node);
+      });
+
+      const helpersList = document.getElementById('helpersList');
+      helpersList.innerHTML = nearbyHelpers.length
+        ? nearbyHelpers
+            .map(
+              (h) => `
+              <div class="helper-row">
+                <div class="helper-left">
+                  <span>👤</span>
+                  <span>${h.username} <span style="color:#6b7280;font-weight:500">(${h.distance} m away)</span></span>
+                </div>
+                <span class="online-dot"></span>
+              </div>`
+            )
+            .join('')
+        : `<div style="font-size:12.5px;color:#6b7280;padding:8px 0;">No active helpers within 2 km right now.</div>`;
+
+      // Update Incoming SOS Alerts from other students
+      const bellDot = document.getElementById('bellDot');
+      bellDot.classList.toggle('show', sosAlerts.length > 0);
+
+      const activeSosIds = new Set(sosAlerts.map((a) => a.id));
+      for (const id of Object.keys(sosOverlays)) {
+        if (!activeSosIds.has(id)) {
+          sosOverlays[id].marker.setMap(null);
+          sosOverlays[id].badge.setMap(null);
+          delete sosOverlays[id];
+        }
+      }
+
+      const stack = document.getElementById('incomingSosStack');
+      stack.innerHTML = '';
+      stack.style.display = sosAlerts.length ? 'flex' : 'none';
+
+      for (const alert of sosAlerts) {
+        const pos = new kakao.maps.LatLng(alert.lat, alert.lng);
+        const badgeHtml = `<div class="sos-map-badge">🚨 SOS: ${alert.username} (${alert.verifierId})</div>`;
+
+        if (sosOverlays[alert.id]) {
+          sosOverlays[alert.id].marker.setPosition(pos);
+          sosOverlays[alert.id].badge.setPosition(pos);
+          sosOverlays[alert.id].badge.setContent(badgeHtml);
+        } else {
+          const marker = new kakao.maps.Marker({ map: homeMap, position: pos, zIndex: 20 });
+          const badge = new kakao.maps.CustomOverlay({
+            map: homeMap,
+            position: pos,
+            content: badgeHtml,
+            yAnchor: 2.5,
+            zIndex: 20,
+          });
+          sosOverlays[alert.id] = { marker, badge };
+          addHistory(
+            `Incoming SOS · ${alert.username} [${alert.verifierId}]`,
+            `${alert.placeLabel} (${alert.distance ?? '?'}m away)`
+          );
+        }
+
+        const card = document.createElement('div');
+        card.className = 'incoming-sos-card';
+        card.innerHTML = `
+          <div>
+            <strong>🚨 SOS · ${alert.username} [${alert.verifierId}]</strong>
+            <span>${alert.placeLabel} · ${alert.distance ?? '?'}m away</span>
+          </div>
+          <button onclick="homeMap.panTo(new kakao.maps.LatLng(${alert.lat}, ${alert.lng}))">Locate</button>
+        `;
+        stack.appendChild(card);
+      }
+    });
+  </script>
+</body>
+</html>
